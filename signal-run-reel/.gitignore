@@ -1,3 +1,5 @@
 node_modules/
 check/
 *.png
+draft-*.mp4
+sound/*.wav

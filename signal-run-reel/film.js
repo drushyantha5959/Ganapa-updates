@@ -1,4 +1,5 @@
 import copy from './words.json'
+import timing from './timing.json'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -9,6 +10,20 @@ const V=(...a)=>new T.Vector3(...a),scene=new T.Scene(),cam=new T.PerspectiveCam
 gl.setSize(W,H);document.body.appendChild(gl.domElement)
 let ctx=gl.getContext();console.log('Signal Run / WebGL2')
 for(const [name,file] of [['Bold','inter'],['Title','Anton-Regular']])document.fonts.add(await new FontFace(name,'url('+window.bundledFonts[file]+')').load())
+// Kannada glyphs come from Noto Sans Kannada Black inside both families
+for(const name of ['Bold','Title'])document.fonts.add(await new FontFace(name,'url('+window.bundledFonts['NotoSansKannada-Black']+')',{unicodeRange:'U+0C80-0CFF,U+200C-200D,U+25CC'}).load())
+const kan=s=>/[\u0C80-\u0CFF]/.test(s)
+// Fit text into a w×h box centred at the current origin. Latin stretches to fill like the original; Kannada keeps its shape within limits. '|' breaks lines.
+function fitText(a,s,bw,bh,font){
+ const lines=String(s).split('|'),n=lines.length
+ lines.forEach((l,i)=>{
+  a.save();a.font='256px '+font;let e=a.measureText(l),tw=e.actualBoundingBoxLeft+e.actualBoundingBoxRight,th=e.actualBoundingBoxAscent+e.actualBoundingBoxDescent
+  let lh=bh/n*(n>1?.9:1),sx=bw/tw,sy=lh/th
+  if(kan(l)){sy=Math.min(sy,sx*1.35);sx=Math.min(sx,sy*1.1)}
+  a.translate(0,(i-(n-1)/2)*bh/n);a.scale(sx,sy)
+  a.fillText(l,(e.actualBoundingBoxLeft-e.actualBoundingBoxRight)/2,(e.actualBoundingBoxAscent-e.actualBoundingBoxDescent)/2);a.restore()
+ })
+}
 function obj(p,o,x=0,y=0,z=0){p.add(o);o.position.set(x,y,z);return o}
 let group=(p,...v)=>obj(p,new T.Group(),...v),mesh=(p,m,geo,...v)=>obj(p,new T.Mesh(geo,m),...v),
 box=(p,m,x,y,z,w,h,d,b=0,k=2)=>mesh(p,m,b?new RoundedBoxGeometry(w,h,d,k,b):new T.BoxGeometry(w,h,d),x,y,z),
@@ -122,14 +137,14 @@ for(let x of [-1.57,1.57])for(let y of [-1,1]){
 box(rear,steel,0,0,.019,3.056,1.035,.051,.024)
 box(rear,rubber,0,0,.053,2.971,.958,.028,.011)
 decal(rear,0,0,.071,2.84,.858,(a,w,h)=>{
- print(a,'ONE SKILL',368,171,182,'#ffb045','Title')
+ a.save();a.fillStyle='#ffb045';a.translate(368,171);fitText(a,copy.studio[0],560,150,'Title');a.restore()
  for(let j=0;j<65;j++)a.fillRect(756+3.56*j,52,r()*3.24,131)
  print(a,'FF    •    0001',870,235,34)
 })
 bake(rear)
 bake(shell);bake(front);bake(bolts)
 // A curved CRT mask and a separate floating signal
-const signals=[...copy.hook,'AFTER|EFFECTS?',...copy.gates.slice(1),'</>',...copy.studio.slice(1),copy.action,copy.action+'|'+copy.keyword]
+const keyword=[].concat(copy.keyword),signals=[...copy.hook,...copy.gates.slice(0,3),copy.block||copy.gates[3],copy.core||'</>',...copy.studio.slice(1),copy.action,copy.action+'|'+keyword.join('')]
 const cards=signals.map((str,i)=>canvas(1280,1024,(a,w,h)=>{
  let lines=str.split('|')
  const draw=(s,y,fw,fh,font='Title')=>{
@@ -137,9 +152,11 @@ const cards=signals.map((str,i)=>canvas(1280,1024,(a,w,h)=>{
   a.translate(w/2,y);a.scale(fw/(e.actualBoundingBoxLeft+e.actualBoundingBoxRight),fh/(e.actualBoundingBoxAscent+e.actualBoundingBoxDescent));a.fillStyle='white'
   a.fillText(s,(e.actualBoundingBoxLeft-e.actualBoundingBoxRight)*.5,(e.actualBoundingBoxAscent-e.actualBoundingBoxDescent)*.5);a.restore()
  }
- if(i===14){draw(copy.action,233,878,141,'Bold');draw(copy.keyword,605,907,511)}
- else if(i===5){draw('AFTER',312,703,270);draw('EFFECTS?',668,998,302)}
- else if(i===9)draw(str,512,870,441,'Bold')
+ const fit=(s,y,fw,fh,font='Title')=>{a.save();a.fillStyle='white';a.translate(w/2,y);fitText(a,s,fw,fh,font);a.restore()}
+ if(i===14){fit(copy.action,233,878,141,'Bold');fit(keyword.join(''),605,907,511)}
+ else if(i===5||i===6||i===7||i===8)fit(str,512,1000,str.includes('|')?600:440)
+ else if(i===9)(kan(str)?fit(str,512,820,520):draw(str,512,870,441,'Bold'))
+ else if(kan(str)||i<5)fit(str,i===12?444:512,([960,1000,960,960,1000,0,1052,1092,969,0,994,910,940,1060])[i],([560,540,560,560,580,0,407,358,541,0,446,488,438,380])[i])
  else draw(str,i===12?444:512,([869,990,841,506,933,0,1052,1092,969,0,994,910,940,1060])[i],([580,521,572,575,590,0,407,358,541,0,446,488,438,380])[i])
  // broadcast registration marks
  a.fillStyle='white'
@@ -427,9 +444,7 @@ function view(x,y,z,X,Y,Z,roll=0,fov=39){
 }
 function textureLabel(s,w,h,fg='#fff3c9',bg='#121315',font='Title',fw=.88,fh=.8){
  return canvas(w,h,(a,w,h)=>{
- a.fillStyle=bg;a.fillRect(0,0,w,h);a.font='256px '+font;let e=a.measureText(s)
- a.translate(w/2,h/2);a.scale(w*fw/(e.actualBoundingBoxLeft+e.actualBoundingBoxRight),h*fh/(e.actualBoundingBoxAscent+e.actualBoundingBoxDescent));a.fillStyle=fg
- a.fillText(s,(e.actualBoundingBoxLeft-e.actualBoundingBoxRight)/2,(e.actualBoundingBoxAscent-e.actualBoundingBoxDescent)/2)
+ a.fillStyle=bg;a.fillRect(0,0,w,h);a.fillStyle=fg;a.translate(w/2,h/2);fitText(a,s,w*fw,h*fh,font)
  })
 }
 function plate(p,x,y,z,w,h,texture,power=1){
@@ -731,7 +746,7 @@ for(let j=0;j<4;j++){
  }
  let f=signal.uniforms
  f.ink.value=new T.Color([0xffdd9d,0xffcb53,0xabfeff,0xffdca2][j]).multiplyScalar(1.44)
- f.card.value=textureLabel(copy.keyword[j],840,690,'#fff','#000','Title',.445,.671)
+ f.card.value=textureLabel(keyword[j],840,690,'#fff','#000','Title',.445,.671)
  endcards.push({casing,f})
 }
 let header=group(wall)
@@ -1071,11 +1086,22 @@ void main(){
  gl_FragColor=vec4(c,1.);
 }`,acc.texture)
 gl.autoClear=false
-window.frame=(t,n,video)=>{
+// Output time -> film time. Monotone cubic through timing.json keys, so holds slow down and dives keep their pace.
+const K=timing.keys,KT=K.map(k=>k[0]),KV=K.map(k=>k[1]),dur=timing.duration
+const KS=(()=>{let d=KT.slice(1).map((x,i)=>(KV[i+1]-KV[i])/(x-KT[i])),m=KT.map((_,i)=>i===0?d[0]:i===KT.length-1?d[i-1]:(d[i-1]*d[i]<=0?0:(d[i-1]+d[i])/2))
+ for(let i=0;i<d.length;i++){if(!d[i]){m[i]=m[i+1]=0;continue}let a=m[i]/d[i],b=m[i+1]/d[i],h=a*a+b*b;if(h>9){let k=3/Math.sqrt(h);m[i]=k*a*d[i];m[i+1]=k*b*d[i]}}return m})()
+function warp(T){
+ T=Math.min(dur,Math.max(0,T));let i=Math.max(0,Math.min(KT.length-2,KT.findLastIndex(x=>x<=T)))
+ let h=KT[i+1]-KT[i],s=(T-KT[i])/h,s2=s*s,s3=s2*s
+ return (2*s3-3*s2+1)*KV[i]+(s3-2*s2+s)*h*KS[i]+(-2*s3+3*s2)*KV[i+1]+(s3-s2)*h*KS[i+1]
+}
+window.filmDuration=dur;window.warp=warp
+window.frame=(T,n,video)=>{
+ const t=warp(T),speed=Math.max(.05,(warp(T+.005)-warp(T-.005))/.01)
  gl.setRenderTarget(acc);gl.clear()
  for(let i=0;i<n;i++){
  let h=(i+.5)/n-.5,a=i*2.39996+.61,l=n===1?0:sqrt((i+.5)/n)
- vertical(t+h*((t<1.6||t>10.33||t>2.417&&t<2.6)?.009:.013),l*cos(a),l*sin(a),h,n===1?0:((i*.618+.5)%1)-.5)
+ vertical(t+h*speed*((t<1.6||t>10.33||t>2.417&&t<2.6)?.009:.013),l*cos(a),l*sin(a),h,n===1?0:((i*.618+.5)%1)-.5)
  gl.setRenderTarget(raw);gl.clear();gl.render(scene,cam)
  gl.setRenderTarget(acc);add.material.uniforms.k.value=1/n;gl.render(add,flat)
  }

@@ -3,6 +3,7 @@ import puppeteer from 'puppeteer-core'
 import fs from 'node:fs'
 import {spawn,spawnSync} from 'node:child_process'
 import {once} from 'node:events'
+const {duration}=JSON.parse(fs.readFileSync(new URL('timing.json',import.meta.url),'utf8')),frames=Math.round(duration*30)
 const [width='360',samples='2',mode='2.08',out='shot-']=process.argv.slice(2)
 const w=Number(width),n=Number(samples)
 if(!Number.isInteger(w)||w%18||w<90||w>2160||!Number.isInteger(n)||n<1||n>64)throw Error('Width must be a multiple of 18, samples 1–64.')
@@ -19,16 +20,16 @@ try{
  if(!video){
   for(const time of mode.split(',')){
    const t=Number(time)
-   if(!(t>=0&&t<12.7))throw Error('Frame outside the film')
+   if(!(t>=0&&t<duration))throw Error('Frame outside the film')
    fs.writeFileSync(out+t+'.png',await grab(t))
   }
  }else{
-  ff=spawn('ffmpeg',['-n','-loglevel','error','-f','image2pipe','-framerate','30','-c:v','mjpeg','-i','pipe:0','-i','music.mp3','-map','0:v','-map','1:a','-vf','scale=out_color_matrix=bt709:in_range=pc:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','fast','-threads','4','-crf','17','-c:a','aac','-b:a','192k','-af','apad','-t','12.7','-movflags','+faststart',out+'.mp4'],{stdio:['pipe','inherit','inherit']})
+  ff=spawn('ffmpeg',['-n','-loglevel','error','-f','image2pipe','-framerate','30','-c:v','mjpeg','-i','pipe:0','-i','music.mp3','-map','0:v','-map','1:a','-vf','scale=out_color_matrix=bt709:in_range=pc:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','fast','-threads','4','-crf','17','-c:a','aac','-b:a','192k','-af','apad','-t',String(duration),'-movflags','+faststart',out+'.mp4'],{stdio:['pipe','inherit','inherit']})
   const done=once(ff,'close')
-  for(let i=0;i<381;i++){
+  for(let i=0;i<frames;i++){
    const data=await grab(i/30)
    if(!ff.stdin.write(data))await once(ff.stdin,'drain')
-   if(i%60===0)console.log(i,'/ 381')
+   if(i%60===0)console.log(i,'/',frames)
   }
   ff.stdin.end()
   if((await done)[0]!==0)throw Error('FFmpeg failed')

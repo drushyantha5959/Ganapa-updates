@@ -1,7 +1,30 @@
 {
-  "hook": ["WATCH", "THIS", "WORLD", "WAKE", "UP"],
-  "gates": ["AFTER EFFECTS?", "BLENDER?", "SEEDANCE?", "NOPE."],
-  "studio": ["ONE SKILL", "CAMERA", "LIGHT", "SOUND"],
-  "action": "COMMENT",
-  "keyword": "PLAY"
+  "hook": [
+    "ಕೇಳಿಲ್ಲಿ",
+    "ಬ್ರ್ಯಾಂಡ್",
+    "MLA",
+    "MP",
+    "ಧಮ್ಕಿ!"
+  ],
+  "gates": [
+    "ಫೋನ್ ಮಾಡಿ",
+    "ಹೆದರೋ ಮಗ ಅಲ್ಲ",
+    "ಹೆದರಿಸಿ",
+    "ಹೆದರ್ತೀನಾ?"
+  ],
+  "block": "ತಡೆಯೋಕೆ|ನೋಡಿದ್ರೂ",
+  "core": "ಸತ್ಯ",
+  "studio": [
+    "ಕಾಯ್ತಾ ಇರಿ",
+    "ನೆಕ್ಸ್ಟ್ ವಿಡಿಯೋ",
+    "ಅಸಲಿ ಆಟ",
+    "ಶುರು!"
+  ],
+  "action": "GANAPA DECODES",
+  "keyword": [
+    "ರೆ",
+    "ಡಿ",
+    "ಯಾ",
+    "ಗಿರಿ"
+  ]
 }
