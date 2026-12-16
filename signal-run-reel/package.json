@@ -1,0 +1,1 @@
+{"name":"signal-run","version":"1.0.0","type":"module","private":true,"scripts":{"preview":"node build.mjs","render":"node render.mjs 1080 16 film signal-run","check":"node render.mjs 360 2 2.08,3.8,6.6,8.28,9.82,12.1 shot-"},"dependencies":{"three":"0.185.1","puppeteer-core":"25.12.0","esbuild":"0.28.2"}}
